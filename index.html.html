@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>얼후 훈련 Pro v1.4.1</title>
+    <style>
+        :root { --primary-color: #5d4037; --accent-color: #4b0082; --bg-color: #fdfaf6; --out-color: #d32f2f; --in-color: #1976d2; --game-accent: #ff9800; }
+        body { background-color: var(--bg-color); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 10px; display: flex; justify-content: center; touch-action: manipulation; }
+        #app { background: white; width: 100%; max-width: 500px; padding: 15px; border-radius: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); text-align: center; box-sizing: border-box; position: relative; overflow: hidden; }
+        .signature { position: absolute; top: 15px; right: 20px; font-size: 14px; font-weight: 800; color: #4b0082; opacity: 0.9; }
+        .version { font-size: 10px; font-weight: 400; margin-left: 4px; vertical-align: bottom; }
+        
+        /* 설정 영역 */
+        .config { background: #f9f9f9; padding: 12px; border-radius: 15px; margin-bottom: 10px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        .config-item { text-align: left; }
+        .config-item label { display: block; font-size: 11px; color: #777; margin-bottom: 2px; font-weight: bold; }
+        .config-item input, .config-item select { width: 100%; font-size: 14px; padding: 8px; box-sizing: border-box; border-radius: 8px; border: 1px solid #ddd; background: white; height: 38px; }
+        .flex-row { display: flex; gap: 8px; grid-column: span 3; }
+        .flex-item-main { flex: 2; }
+        .flex-item-sub { flex: 1; }
+        
+        #difficulty-desc { background: #fffbe6; padding: 10px; border-radius: 10px; border: 1px solid #ffe58f; font-size: 12px; color: #856404; margin-bottom: 8px; text-align: left; grid-column: span 3; line-height: 1.4; }
+        .progress-container { grid-column: span 3; background: #eee; border-radius: 10px; height: 6px; margin-bottom: 5px; overflow: hidden; display: none; }
+        #progress-bar { background: #388e3c; width: 0%; height: 100%; transition: width 0.3s; }
+        
+        #timer { font-size: 28px; font-weight: bold; margin: 2px 0; color: var(--primary-color); font-variant-numeric: tabular-nums; }
+        #status-info { font-size: 11px; color: #999; margin-bottom: 10px; font-weight: 500; }
+        
+        /* 게임 인터페이스 */
+        #game-overlay { display: none; margin-bottom: 10px; background: #fffcf0; border: 2px solid var(--game-accent); border-radius: 15px; padding: 10px; position: relative; }
+        .game-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 5px; }
+        #game-hz-display { font-family: monospace; font-size: 14px; color: #d32f2f; font-weight: bold; flex: 1; text-align: left; }
+        #game-target-hz { font-family: monospace; font-size: 12px; color: #555; background: #eee; padding: 2px 6px; border-radius: 5px; }
+        #game-score-display { color: var(--game-accent); font-weight: 900; font-size: 18px; flex: 1; text-align: right; }
+        #game-best-score { font-size: 10px; color: #aaa; text-align: right; }
+        
+        .pitch-bar { width: 100%; height: 10px; background: #e0e0e0; border-radius: 5px; position: relative; margin-top: 5px; }
+        #pitch-cursor { position: absolute; top: 0; left: 50%; width: 6px; height: 100%; background: var(--game-accent); transition: left 0.1s ease-out; margin-left: -3px; z-index: 2; border-radius: 3px; }
+        .pitch-center-line { position: absolute; left: 50%; top: -5px; width: 2px; height: 20px; background: #333; z-index: 1; }
+        
+        #judge-container { height: 40px; position: relative; overflow: visible; }
+        #game-judge-text { position: absolute; width: 100%; top: 0; left: 0; font-size: 26px; font-weight: 900; text-align: center; pointer-events: none; opacity: 0; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); }
+        #game-combo { position: absolute; right: 10px; top: -15px; font-size: 12px; font-weight: bold; color: #777; }
+
+        .section-title { font-size: 11px; color: #bbb; margin: 15px 0 6px 0; font-weight: bold; text-align: left; text-transform: uppercase; letter-spacing: 1px; border-left: 3px solid #eee; padding-left: 6px; position: relative; }
+        #countdown-overlay { position: absolute; right: 5px; top: 0; font-size: 14px; color: #ff5252; font-weight: 900; background: #fff; padding: 0 5px; border-radius: 4px; display: none; z-index: 10; }
+        
+        .pattern-area { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 15px; }
+        .note { border: 2.5px solid #f2f2f2; border-radius: 16px; flex: 1; padding: 22px 0 15px 0; background: #fff; transition: all 0.05s; position: relative; }
+        .note.highlight { border-color: #ff5252 !important; background: #fffefb !important; transform: scale(1.04); z-index: 2; box-shadow: 0 8px 15px rgba(0,0,0,0.06); }
+        .string-indicator { position: absolute; top: 6px; right: 9px; font-size: 11px; font-weight: 900; }
+        .indicator-in { color: var(--in-color); }
+        .indicator-out { color: var(--out-color); }
+        .bow { font-size: 24px; line-height: 1; height: 26px; font-weight: bold; margin-bottom: 4px; opacity: 0.85; }
+        .finger { font-size: 38px; line-height: 1; font-weight: 500; color: var(--accent-color); }
+        
+        .next-area { display: flex; justify-content: space-between; gap: 6px; padding: 12px; background: #f7f7f7; border-radius: 16px; opacity: 0.65; margin-bottom: 20px; }
+        .next-note { border: 1.5px dashed #d5d5d5; border-radius: 12px; flex: 1; padding: 12px 0; background: #fafafa; position: relative; }
+        
+        .btn-group { display: flex; gap: 10px; margin-top: 10px; }
+        .main-btn { flex: 2; padding: 18px; font-size: 18px; font-weight: bold; cursor: pointer; border-radius: 15px; border: none; background: var(--primary-color); color: white; transition: filter 0.2s; }
+        .sub-btn { flex: 1; padding: 18px; font-size: 16px; font-weight: bold; cursor: pointer; border-radius: 15px; border: none; background: #9e9e9e; color: white; display: none; }
+        #game-switch { position: absolute; top: 15px; left: 20px; font-size: 10px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--game-accent); color: var(--game-accent); background: white; cursor: pointer; font-weight: bold; z-index: 100; }
+
+        @keyframes judgeAnim { 0% { opacity: 0; transform: translateY(10px) scale(0.8); } 20% { opacity: 1; transform: translateY(0) scale(1.1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <button id="game-switch" onclick="GameModule.toggle()">GAME MODE: OFF</button>
+    <div class="signature">攸攸<span class="version">v1.4.1</span></div>
+    
+    <h1 style="margin:0 0 10px 0; font-size: 22px; color: var(--primary-color); letter-spacing: -1px;">얼후 훈련 Pro</h1>
+
+    <div id="game-overlay">
+        <div class="game-header">
+            <div id="game-hz-display">0.0 Hz</div>
+            <div id="game-target-hz">Target: - Hz</div>
+            <div>
+                <div id="game-score-display">00000</div>
+                <div id="game-best-score">Best: 0</div>
+            </div>
+        </div>
+        <div class="pitch-bar">
+            <div class="pitch-center-line"></div>
+            <div id="pitch-cursor"></div>
+        </div>
+    </div>
+    
+    <div class="config">
+        <div class="config-item" style="grid-column: span 3;">
+            <label>훈련 모드</label>
+            <select id="mode" onchange="updateMode()">
+                <option value="random">자유 훈련 (Lv.1~5)</option>
+                <option value="practice1">연습1 (운궁 256종)</option>
+                <option value="practice2">연습2 (운지 625종)</option>
+            </select>
+        </div>
+        <div class="config-item">
+            <label>소리 횟수</label>
+            <select id="soundsPerPattern">
+                <option value="1">1회</option>
+                <option value="2">2회</option>
+                <option value="4" selected>4회</option>
+            </select>
+        </div>
+        <div class="config-item">
+            <label>BPM</label>
+            <input type="number" id="bpm" value="20" inputmode="numeric">
+        </div>
+        <div class="config-item">
+            <label>소리 종류</label>
+            <select id="soundType">
+                <option value="wood">클래식 메트로놈</option>
+                <option value="sine">부드러운 벨</option>
+                <option value="triangle">실로폰음</option>
+                <option value="square">전자 클릭</option>
+            </select>
+        </div>
+        <div class="flex-row" id="random-settings-area">
+            <div class="config-item flex-item-main">
+                <label>난이도</label>
+                <select id="difficulty" onchange="updateDesc()">
+                    <option value="1">Lv.1 각활 / 현고정</option>
+                    <option value="2">Lv.2 랜덤활 / 현고정</option>
+                    <option value="3">Lv.3 각활 / 현교체</option>
+                    <option value="4">Lv.4 랜덤활 / 현교체</option>
+                    <option value="5">Lv.5 랜덤활 / 완전랜덤</option>
+                </select>
+            </div>
+            <div class="config-item flex-item-sub">
+                <label>시간(분)</label>
+                <input type="number" id="mins" value="10" min="1" inputmode="numeric">
+            </div>
+        </div>
+        <div id="difficulty-desc">모드를 선택하세요.</div>
+        <div class="progress-container" id="progress-container"><div id="progress-bar"></div></div>
+        <div class="config-item" style="grid-column: span 3;">
+            <label>볼륨 조절</label>
+            <input type="range" id="vol" min="0" max="1" step="0.1" value="0.5">
+        </div>
+    </div>
+
+    <div id="timer">00:00</div>
+    <div id="status-info">훈련을 시작하세요.</div>
+    
+    <div id="judge-container">
+        <div id="game-judge-text">PERFECT</div>
+        <div id="game-combo"></div>
+    </div>
+
+    <div class="section-title">Current Pattern <div id="countdown-overlay">READY</div></div>
+    <div class="pattern-area" id="display"></div>
+
+    <div class="section-title">Next Pattern</div>
+    <div class="next-area" id="nextDisplay"></div>
+
+    <div class="btn-group">
+        <button id="startBtn" class="main-btn" onclick="toggle()">훈련 시작</button>
+        <button id="pauseBtn" class="sub-btn" onclick="pauseToggle()">일시정지</button>
+    </div>
+</div>
+
+<script>
+    let running = false, paused = false, isCounting = false;
+    let timerInterval = null, wakeLock = null;
+    let audioCtx = null, lastBow = '∨', stepCounter = 0;
+    let currentPattern = [], nextPattern = [], practiceList = [], practiceIdx = 0;
+    let startTime, elapsedBeforePause = 0, totalExpectedSeconds = 0;
+    let nextNoteTime = 0.0, timerID = null;
+    
+    const fingerMap = { '0': 'O', '1': '一', '2': '二', '3': '三', '4': '四' };
+    const descs = { "random": "자유 훈련: 무작위 패턴 훈련.", "practice1": "연습1: 운궁 256종. (1박자 1패턴)", "practice2": "연습2: 운지 625종. (1박자 1패턴)", "1": "Lv.1: 패턴 내 현 고정, 교대 활.", "2": "Lv.2: 패턴 내 현 고정, 랜덤 활.", "3": "Lv.3: 패턴 내 현 교체, 교대 활.", "4": "Lv.4: 패턴 내 현 교체, 랜덤 활.", "5": "Lv.5: 완전 무작위 (최고 난이도)." };
+
+    // [최적화 1] AudioContext 초기화 보강
+    async function initAudio() { 
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); 
+        if (audioCtx.state === 'suspended') await audioCtx.resume(); 
+    }
+    async function requestWakeLock() { if ('wakeLock' in navigator) { try { wakeLock = await navigator.wakeLock.request('screen'); } catch (err) {} } }
+    
+    function updateMode() { 
+        const mode = document.getElementById('mode').value; 
+        document.getElementById('random-settings-area').style.display = (mode === 'random') ? 'flex' : 'none'; 
+        document.getElementById('progress-container').style.display = (mode === 'random') ? 'none' : 'block'; 
+        updateDesc(); 
+    }
+    
+    function updateDesc() { 
+        const mode = document.getElementById('mode').value; 
+        document.getElementById('difficulty-desc').innerText = (mode === 'random') ? descs[document.getElementById('difficulty').value] : descs[mode]; 
+    }
+
+    function initPractice(mode) { 
+        practiceList = []; practiceIdx = 0; 
+        if(mode === 'practice1') { 
+            const opts = [{s:'外', b:'ㄇ'}, {s:'外', b:'∨'}, {s:'內', b:'ㄇ'}, {s:'內', b:'∨'}]; 
+            for(let a=0; a<4; a++) for(let b=0; b<4; b++) for(let c=0; c<4; c++) for(let d=0; d<4; d++) practiceList.push([{s:opts[a].s,b:opts[a].b,f:'0'},{s:opts[b].s,b:opts[b].b,f:'0'},{s:opts[c].s,b:opts[c].b,f:'0'},{s:opts[d].s,b:opts[d].b,f:'0'}]); 
+        } else { 
+            for(let a=0; a<5; a++) for(let b=0; b<5; b++) for(let c=0; c<5; c++) for(let d=0; d<5; d++) practiceList.push([{s:'',b:'',f:a+''},{s:'',b:'',f:b+''},{s:'',b:'',f:c+''},{s:'',b:'',f:d+''}]); 
+        } 
+        practiceList.sort(() => Math.random() - 0.5); 
+    }
+
+    function generatePatternData() { 
+        const mode = document.getElementById('mode').value; 
+        if(mode !== 'random') { 
+            if(practiceIdx >= practiceList.length) return null; 
+            let p = JSON.parse(JSON.stringify(practiceList[practiceIdx])); 
+            if (mode === 'practice2') { 
+                let curB = (lastBow === 'ㄇ' ? '∨' : 'ㄇ'), pString = Math.random() > 0.5 ? '外' : '內'; 
+                for(let i=0; i<4; i++) { p[i].b = curB; p[i].s = pString; curB = (curB === 'ㄇ' ? '∨' : 'ㄇ'); } 
+            } 
+            return p; 
+        } 
+        const lv = parseInt(document.getElementById('difficulty').value); 
+        let pattern = []; let startBow = (lastBow === 'ㄇ' ? '∨' : 'ㄇ'); 
+        let curS = ['外', '內'][Math.floor(Math.random() * 2)]; 
+        for(let i=0; i<4; i++) { 
+            let f = Math.floor(Math.random() * 5) + ''; let b; 
+            if (lv === 3 || lv === 4) { if (Math.random() > 0.5) curS = (curS === '外' ? '內' : '外'); } 
+            else if (lv === 5) { curS = Math.random() > 0.5 ? '外' : '內'; } 
+            if (lv === 2 || lv === 4 || lv === 5) { b = Math.random() > 0.5 ? 'ㄇ' : '∨'; } 
+            else { b = (i === 0) ? startBow : (pattern[i-1].b === 'ㄇ' ? '∨' : 'ㄇ'); } 
+            pattern.push({b: b, s: curS, f: f}); 
+        } 
+        return pattern; 
+    }
+
+    function renderPattern(patternData, targetId) { 
+        if(!patternData) return ""; 
+        return patternData.map(d => { 
+            const isOut = d.s === '外'; 
+            return `<div class="${targetId === 'display' ? 'note' : 'next-note'}"> 
+                <div class="string-indicator ${isOut ? 'indicator-out' : 'indicator-in'}">${d.s}</div> 
+                <div class="bow" style="color:${isOut ? 'var(--out-color)' : 'var(--in-color)'}">${d.b}</div> 
+                <div class="finger">${fingerMap[d.f] || d.f}</div> 
+            </div>`; 
+        }).join(''); 
+    }
+
+    function playBeep(isStrong, time) { 
+        if (!audioCtx) return; 
+        const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); 
+        const soundType = document.getElementById('soundType').value; 
+        const vol = parseFloat(document.getElementById('vol').value); 
+        osc.connect(gain); gain.connect(audioCtx.destination); 
+        let freq = isStrong ? 1000 : 750; let duration = 0.1; 
+        if (soundType === 'wood') { osc.type = 'sine'; freq = isStrong ? 1200 : 800; gain.gain.setValueAtTime(0, time); gain.gain.linearRampToValueAtTime(vol, time + 0.002); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05); duration = 0.06; } 
+        else if (soundType === 'sine') { osc.type = 'sine'; gain.gain.setValueAtTime(vol, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.2); duration = 0.2; } 
+        else if (soundType === 'triangle') { osc.type = 'triangle'; gain.gain.setValueAtTime(vol, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15); duration = 0.15; } 
+        else if (soundType === 'square') { osc.type = 'square'; gain.gain.setValueAtTime(vol * 0.3, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05); duration = 0.05; } 
+        osc.frequency.setValueAtTime(freq, time); osc.start(time); osc.stop(time + duration); 
+    }
+
+    function scheduler() { 
+        while (nextNoteTime < audioCtx.currentTime + 0.1) { 
+            if (stepCounter === 0) { 
+                currentPattern = nextPattern; 
+                const mode = document.getElementById('mode').value; 
+                if(mode !== 'random') { 
+                    practiceIdx++; 
+                    document.getElementById('progress-bar').style.width = (practiceIdx / practiceList.length * 100) + "%"; 
+                    document.getElementById('status-info').innerText = `진행: ${practiceIdx} / ${practiceList.length}`; 
+                } 
+                if(!currentPattern) { stopGame(); return; } 
+                lastBow = currentPattern[3].b; 
+                nextPattern = generatePatternData(); 
+                document.getElementById('display').innerHTML = renderPattern(currentPattern, 'display'); 
+                document.getElementById('nextDisplay').innerHTML = renderPattern(nextPattern, 'nextDisplay'); 
+            } 
+            
+            if(GameModule.active) GameModule.judgeStep();
+
+            const spp = parseInt(document.getElementById('soundsPerPattern').value); 
+            let shouldPlay = false; let highlightIdx = -1; 
+            if (spp === 1 && stepCounter === 0) { shouldPlay = true; highlightIdx = 0; } 
+            else if (spp === 2 && (stepCounter === 0 || stepCounter === 2)) { shouldPlay = true; highlightIdx = (stepCounter === 0 ? 0 : 2); } 
+            else if (spp === 4) { shouldPlay = true; highlightIdx = stepCounter; } 
+            
+            if (shouldPlay) { 
+                playBeep(stepCounter === 0, nextNoteTime); 
+                const schedTime = nextNoteTime; 
+                setTimeout(() => { 
+                    const notes = Array.from(document.getElementById('display').children); 
+                    if(notes[highlightIdx]) { 
+                        notes[highlightIdx].classList.add('highlight'); 
+                        setTimeout(() => notes[highlightIdx].classList.remove('highlight'), 150); 
+                    } 
+                }, (schedTime - audioCtx.currentTime) * 1000); 
+            } 
+            const bpm = parseInt(document.getElementById('bpm').value) || 20;
+            nextNoteTime += (60.0 / bpm) / 4; 
+            stepCounter = (stepCounter + 1) % 4; 
+        } 
+    }
+
+    function startTimer() { 
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => { 
+            if (isCounting || paused) return; 
+            const mode = document.getElementById('mode').value; 
+            let elapsedSec = elapsedBeforePause + Math.floor((Date.now() - startTime) / 1000); 
+            let totalLimit = (mode === 'random') ? (parseInt(document.getElementById('mins').value) * 60) : totalExpectedSeconds; 
+            let remain = totalLimit - elapsedSec; 
+            if(remain <= 0) { stopGame(); return; } 
+            let m = Math.floor(remain/60), s = remain%60; 
+            document.getElementById('timer').innerText = (m<10?'0':'')+m+':'+(s<10?'0':'')+s; 
+        }, 1000); 
+    }
+
+    async function toggle() { 
+        if(!running) { 
+            await initAudio(); 
+            const mode = document.getElementById('mode').value; 
+            running = true; paused = false; stepCounter = 0; lastBow = '∨'; elapsedBeforePause = 0; 
+            if(mode !== 'random') { initPractice(mode); totalExpectedSeconds = Math.ceil(practiceList.length * (60 / (parseInt(document.getElementById('bpm').value)||20))); } 
+            nextPattern = generatePatternData(); currentPattern = nextPattern; nextPattern = generatePatternData(); 
+            document.getElementById('display').innerHTML = renderPattern(currentPattern, 'display'); 
+            document.getElementById('nextDisplay').innerHTML = renderPattern(nextPattern, 'nextDisplay'); 
+            document.getElementById('startBtn').innerText = "중단"; 
+            document.getElementById('startBtn').style.background = "#d32f2f"; 
+            document.getElementById('pauseBtn').style.display = "block"; 
+            isCounting = true; 
+            const overlay = document.getElementById('countdown-overlay'); 
+            overlay.style.display = 'block'; 
+            for (let i = 3; i > 0; i--) { 
+                overlay.innerText = i; 
+                playBeep(false, audioCtx.currentTime); 
+                await new Promise(r => setTimeout(r, 1000)); 
+                if(!running) return; 
+            } 
+            overlay.style.display = 'none'; isCounting = false; 
+            startTime = Date.now(); nextNoteTime = audioCtx.currentTime; 
+            timerID = setInterval(scheduler, 25); 
+            startTimer(); requestWakeLock(); 
+            if(GameModule.active) GameModule.startEngine(); 
+        } else { stopGame(); } 
+    }
+
+    // [최적화 2] 타이머 변수 완전 초기화
+    function stopGame() { 
+        running = false; 
+        if(timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        if(timerID) { clearInterval(timerID); timerID = null; }
+        document.getElementById('startBtn').innerText = "훈련 시작"; 
+        document.getElementById('startBtn').style.background = "#5d4037"; 
+        document.getElementById('pauseBtn').style.display = "none"; 
+        document.getElementById('timer').innerText = "00:00"; 
+        if(wakeLock) { wakeLock.release(); wakeLock = null; } 
+        if(GameModule.active) {
+            GameModule.stopEngine();
+            GameModule.saveHighScore();
+        }
+    }
+
+    function pauseToggle() { 
+        const btn = document.getElementById('pauseBtn'); 
+        if (!paused) { paused = true; btn.innerText = "계속하기"; if(timerID) clearInterval(timerID); elapsedBeforePause += Math.floor((Date.now() - startTime) / 1000); } 
+        else { initAudio(); btn.innerText = "일시정지"; startTime = Date.now(); paused = false; nextNoteTime = audioCtx.currentTime; timerID = setInterval(scheduler, 25); } 
+    }
+
+    /* --- [Game Module] --- */
+    const GameModule = {
+        active: false, score: 0, combo: 0, micStream: null, analyser: null, rafId: null,
+        smoothedFreq: 0, 
+        stepAverages: [], 
+        pitchData: {
+            '內': { '0': 294.7, '1': 330.8, '2': 371.3, '3': 393.3, '4': 442.0 },
+            '外': { '0': 442.0, '1': 496.1, '2': 556.8, '3': 589.9, '4': 663.0 }
+        },
+
+        toggle() {
+            this.active = !this.active;
+            const overlay = document.getElementById('game-overlay');
+            const btn = document.getElementById('game-switch');
+            if(this.active) {
+                overlay.style.display = 'block';
+                btn.innerText = "GAME MODE: ON"; btn.style.background = "var(--game-accent)"; btn.style.color = "white";
+                this.loadHighScore();
+            } else {
+                overlay.style.display = 'none';
+                btn.innerText = "GAME MODE: OFF"; btn.style.background = "white"; btn.style.color = "var(--game-accent)";
+                this.stopEngine();
+            }
+        },
+
+        async startEngine() {
+            try {
+                this.micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const source = audioCtx.createMediaStreamSource(this.micStream);
+                this.analyser = audioCtx.createAnalyser();
+                this.analyser.fftSize = 2048;
+                source.connect(this.analyser);
+                this.score = 0; this.combo = 0; this.stepAverages = [];
+                this.updateScoreUI();
+                this.loop();
+            } catch(e) { alert("마이크 권한이 필요합니다."); this.toggle(); }
+        },
+
+        stopEngine() {
+            if(this.micStream) this.micStream.getTracks().forEach(t => t.stop());
+            if(this.rafId) cancelAnimationFrame(this.rafId);
+        },
+
+        loop() {
+            if(!running || !this.active) return;
+            const data = new Float32Array(this.analyser.frequencyBinCount);
+            this.analyser.getFloatTimeDomainData(data);
+            const rawFreq = this.autoCorrelate(data, audioCtx.sampleRate);
+
+            if(rawFreq > 0) {
+                if(this.smoothedFreq === 0) this.smoothedFreq = rawFreq;
+                else this.smoothedFreq = (this.smoothedFreq * 0.8) + (rawFreq * 0.2);
+                
+                this.stepAverages.push(this.smoothedFreq);
+                document.getElementById('game-hz-display').innerText = this.smoothedFreq.toFixed(1) + " Hz";
+            }
+
+            const currentIdx = (stepCounter + 3) % 4; 
+            const note = currentPattern[currentIdx];
+            if(note) {
+                const targetFreq = this.pitchData[note.s][note.f];
+                document.getElementById('game-target-hz').innerText = `Target: ${targetFreq.toFixed(1)}Hz`;
+                const diff = this.smoothedFreq - targetFreq;
+                const pos = 50 + (diff * 2);
+                document.getElementById('pitch-cursor').style.left = Math.max(0, Math.min(100, pos)) + "%";
+            }
+
+            this.rafId = requestAnimationFrame(() => this.loop());
+        },
+
+        judgeStep() {
+            if(this.stepAverages.length === 0) return;
+            
+            const currentIdx = (stepCounter + 3) % 4;
+            const note = currentPattern[currentIdx];
+            if(!note) return;
+
+            const targetFreq = this.pitchData[note.s][note.f];
+            const avgFreq = this.stepAverages.reduce((a,b)=>a+b) / this.stepAverages.length;
+            const diff = Math.abs(avgFreq - targetFreq);
+
+            if(diff < 5) this.showJudge("PERFECT", "#4caf50", 100);
+            else if(diff < 12) this.showJudge("GREAT", "#8bc34a", 70);
+            else if(diff < 20) this.showJudge("GOOD", "#ff9800", 40);
+            else this.showJudge("MISS", "#f44336", 0);
+
+            this.stepAverages = []; 
+        },
+
+        showJudge(txt, color, basePts) {
+            const el = document.getElementById('game-judge-text');
+            const comboEl = document.getElementById('game-combo');
+            
+            if(txt === "MISS") { this.combo = 0; comboEl.innerText = ""; } 
+            else { 
+                this.combo++; 
+                comboEl.innerText = this.combo + " COMBO"; 
+                this.score += (basePts + (this.combo * 2)); 
+            }
+
+            el.innerText = txt;
+            el.style.color = color;
+            el.style.animation = 'none';
+            el.offsetHeight; 
+            el.style.animation = 'judgeAnim 0.4s ease-out forwards';
+            this.updateScoreUI();
+        },
+
+        updateScoreUI() {
+            document.getElementById('game-score-display').innerText = String(Math.floor(this.score)).padStart(5, '0');
+        },
+
+        saveHighScore() {
+            const best = localStorage.getItem('erhu_best') || 0;
+            if(this.score > best) {
+                localStorage.setItem('erhu_best', Math.floor(this.score));
+                this.loadHighScore();
+            }
+        },
+
+        loadHighScore() {
+            const best = localStorage.getItem('erhu_best') || 0;
+            document.getElementById('game-best-score').innerText = `Best: ${best}`;
+        },
+
+        // [최적화 3] 피치 검출 알고리즘 최적화 (불필요한 계산 제거)
+        autoCorrelate(buf, sr) {
+            let rms = 0; 
+            for(let i=0; i<buf.length; i++) rms += buf[i]*buf[i];
+            if(Math.sqrt(rms/buf.length) < 0.01) return -1;
+
+            let c = new Float32Array(buf.length);
+            // 전체 범위를 다 돌지 않고 절반 정도만 탐색하여 성능 개선
+            for(let i=0; i<buf.length/2; i++) {
+                for(let j=0; j<buf.length-i; j++) {
+                    c[i] += buf[j]*buf[j+i];
+                }
+            }
+
+            let d=0; while(c[d]>c[d+1]) d++;
+            let maxv = -1, maxp = -1;
+            // 얼후의 주파수 대역(약 200Hz~1000Hz)에 맞춰 탐색 범위 제한 가능
+            for(let i=d; i<buf.length/2; i++) {
+                if(c[i]>maxv) { maxv=c[i]; maxp=i; }
+            }
+            return sr/maxp;
+        }
+    };
+
+    window.onload = () => { updateMode(); GameModule.loadHighScore(); };
+</script>
+</body>
+</html>
